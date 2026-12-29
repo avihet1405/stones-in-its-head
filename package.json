@@ -1,0 +1,9 @@
+{
+  "name": "stones-in-its-head",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "A robot arm that balances uneven stones by dropping each one eighty times in simulation first",
+  "dependencies": { "@mujoco/mujoco": "^4.2.0", "three": "^0.188.0" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}

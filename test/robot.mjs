@@ -1,0 +1,15 @@
+// The whole robot, without pictures: node test/robot.mjs FIRST LAST TRIES
+// Add notakeback so that it never takes a stone off again.
+// Add nodoubt to skip the second look with a shaky hand.
+// TRIES 0 means no thinking: it takes its first idea, whatever that is.
+import load from '@mujoco/mujoco'; import { xml, SIZES } from '../src/stones.js'; import { Mind, shortlist, choose, rot } from '../src/plan.js'; import { Robot, seats } from '../src/arm.js';
+const mj = await load(), [A, B, K] = [+process.argv[2] || 1, +process.argv[3] || 1, +(process.argv[4] ?? 80)], res = [];
+for (let beach = A; beach <= B; beach++) {
+  const set = SIZES.map((_, i) => beach * 20 + i), R = new Robot(mj, set), M = new Mind(mj, mj.MjModel.from_xml_string(xml(set)), set.length, beach); for (let k = 0; k < 750; k++) R.step();
+  const pile = []; let free = set.map((_, i) => i), log = [], why = 'all used', high = 0, backs = 0, ban = -1; const pose = () => set.map((_, i) => R.pose(i));
+  while (free.length) { const P = pose(), ok3 = free.length > 1 ? free.filter(x => x !== ban) : free, cand = ok3.slice(0, 3); let best = null, ok = 0, tries = 0; for (let round = 0; round < 3 && !best && K; round++) { const all = []; for (let k = 0; k < K; k++) { const o = M.imagine(P, pile, ...M.guess(P, pile, round ? ok3 : cand, P)); tries++; all.push(o); if (o.stay) ok++; } const list = shortlist(all); if (process.argv[5] === 'nodoubt') best = list[0]; else { for (const o of list) o.sure = M.doubt(P, pile, o); best = choose(list); } } if (!K) best = M.imagine(P, pile, ...M.guess(P, pile, cand, P)); if (!best) { if (process.argv[5] || !K || backs++ >= 4 || pile.length < 2) { why = 'nothing stays'; break; } ban = pile.pop(); const r = P[ban], s = seats(9).map(s => [s, Math.min(...P.map((q, j) => j === ban ? 9 : Math.hypot(q[0] - s[0], q[1] - s[1])))]).sort((a, b) => b[1] - a[1])[0][0]; let lo = 0; for (const v of R.verts[ban]) lo = Math.min(lo, rot(r.slice(3), v)[2]); for (const _ of R.place(ban, [s[0], s[1], .012 - lo, ...r.slice(3)], [])) R.step(); for (let k = 0; k < 400; k++) R.step(); free.push(ban); free.sort((a, b) => a - b); log.push('back:' + ban); const w = pose(); if (pile.some((j, a) => a && w[j][2] < w[pile[a - 1]][2])) { why = 'fell'; break; } continue; }
+    for (const _ of R.place(best.i, best.start, pile)) R.step(); for (let k = 0; k < 400; k++) R.step(); pile.push(best.i); free = free.filter(x => x !== best.i); const e = R.pose(best.i), off = Math.hypot(...[0, 1, 2].map(k => e[k] - best.end[k])), top = M.top(best.i, e); log.push(`${best.i}:${top.toFixed(2)}(${(off * 1000).toFixed(0)}mm s${best.sure ?? '-'} ${ok}/${tries} ik${(R.err * 1000).toFixed(1)})`);
+    const now = pose(), fell = pile.filter((j, a) => a && now[j][2] < now[pile[a - 1]][2]); if (fell.length || off > .08) { why = 'fell'; pile.pop(); break; } high = Math.max(high, pile.length); ban = -1; }
+  res.push(high); console.log('beach', beach, high, 'high', why, log.join(' '));
+}
+console.log('mean', (res.reduce((a, b) => a + b, 0) / res.length).toFixed(2), res.join(' '));

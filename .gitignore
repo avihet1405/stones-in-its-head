@@ -1,0 +1,8 @@
+node_modules
+test/out
+test/run
+test/run2
+test/dbg
+test/trace.mjs
+test/feas.mjs
+.DS_Store

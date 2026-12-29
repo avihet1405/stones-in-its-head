@@ -1,0 +1,4 @@
+import load from '@mujoco/mujoco'; import { xml } from './stones.js'; import { Mind } from './plan.js';
+const ready = load({ locateFile: f => new URL(f, self.location.href).href }); let M, job = 0;
+onmessage = async e => { const mj = await ready, q = e.data; if (q.set) { M?.d.delete(); M?.m.delete(); M = new Mind(mj, mj.MjModel.from_xml_string(xml(q.set)), q.set.length, q.seed); return; } if (q.stop) { job = -1; return; }
+  const my = job = q.job; if (q.doubt) { for (const o of q.doubt) { if (job !== my) return; postMessage({ job: my, i: o.n, sure: M.doubt(q.pose, q.pile, o) }); await new Promise(r => setTimeout(r)); } return; } for (let k = 0; k < q.n && job === my; k++) { postMessage({ job: my, o: M.imagine(q.pose, q.pile, ...M.guess(q.pose, q.pile, q.free, q.pose)) }); await new Promise(r => setTimeout(r)); } if (job === my) postMessage({ job: my, end: true }); };
