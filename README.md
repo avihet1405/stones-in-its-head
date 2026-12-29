@@ -21,6 +21,19 @@ A robot arm on a black beach balances uneven stones. Before it touches one, it d
 
 Nothing is learned beforehand and nothing is stored: no neural network, no list of good moves. Every beach is new to it.
 
+## Does the thinking help?
+
+40 beaches, nine stones each. A tower counts until the first stone that does not stay (`test/robot.mjs`).
+
+| | Average tower | Towers of 5 or more | Fell while building |
+|---|---|---|---|
+| Takes its first idea | 2.1 stones | 0 of 40 | 40 of 40 |
+| Imagines 80, takes the best | 5.4 stones | 30 of 40 | 18 of 40 |
+| Imagines 80, then doubts the best eight | 5.8 stones | 35 of 40 | 0 of 40 |
+| The same, and takes the top stone off when nothing fits | 6.4 stones | 40 of 40 | 4 of 40 |
+
+The last row is what runs on the page. Taking a stone off again is worth more than half a stone, and it costs something. Four towers fell, each on the first stone after a change of mind, with a plan that had survived only four of its six shaky tries. Half of all stones land within 1 mm of the plan, 95 in 100 within 8 mm.
+
 ## What is simplified
 
 - The physics is [MuJoCo](https://mujoco.org), in your browser, for the arm, the stones and the imagination. The arm is moved only by its six motors. Friction uses the no-slip option: without it stones creep a few tenths of a millimetre a second and a tall tower falls over by itself.
